@@ -47,6 +47,14 @@ def gerar_gif_precip():
     ds = xr.open_dataset(FILE_PATH)
     print(f"Iniciando processamento de {len(ds.time)} meses...")
 
+    # Escala fixa simétrica em torno de zero (dados de anomalia)
+    precip_total = ds['precipitation'].sel(
+        lat=slice(LAT_LIMS[0] + 0.2, LAT_LIMS[1] - 0.2),
+        lon=slice(LON_LIMS[0] - 0.2, LON_LIMS[1] + 0.2)
+    ).compute()
+    abs_max = float(np.nanpercentile(np.abs(precip_total.values), 95))
+    vmin, vmax = -abs_max, abs_max
+
     lista_frames = []
 
     for i in range(len(ds.time)):
@@ -65,14 +73,12 @@ def gerar_gif_precip():
         # 3. Suavização
         lats = precip_rec.lat.values
         lons = precip_rec.lon.values
-        new_lat = np.linspace(lats.min(), lats.max(), 300)
-        new_lon = np.linspace(lons.min(), lons.max(), 300)
+        new_lat = np.linspace(lats.min(), lats.max(), 500)
+        new_lon = np.linspace(lons.min(), lons.max(), 500)
         precip_smooth = precip_rec.interp(lat=new_lat, lon=new_lon, method='linear')
 
-        # 4. Escala dinâmica por frame
+        # 4. Média para exibição (escala vmin/vmax já fixada acima)
         media_area = float(precip_smooth.mean())
-        vmin = float(precip_smooth.quantile(0.05))
-        vmax = float(precip_smooth.quantile(0.95))
 
         # 5. Plotagem
         fig, ax = plt.subplots(figsize=(12, 10), subplot_kw={'projection': ccrs.Mercator()})
@@ -82,12 +88,12 @@ def gerar_gif_precip():
 
         precip_smooth.plot.imshow(
             ax=ax, x='lon', y='lat',
-            cmap='Blues',
+            cmap='RdBu',
             vmin=vmin, vmax=vmax,
             interpolation='bilinear', alpha=0.65,
             transform=ccrs.PlateCarree(),
             add_colorbar=True,
-            cbar_kwargs={'label': 'Precipitação (mm/mês)', 'pad': 0.03, 'shrink': 0.6}
+            cbar_kwargs={'label': 'Anomalia de Precipitação (mm/mês)', 'pad': 0.03, 'shrink': 0.6}
         )
 
         manaus_shp.boundary.plot(ax=ax, color='black', linewidth=2, zorder=10)
@@ -97,7 +103,7 @@ def gerar_gif_precip():
                 verticalalignment='top',
                 bbox=dict(boxstyle='round', facecolor='white', alpha=0.8))
 
-        plt.title("Precipitação — Evolução Mensal\nManaus/AM (MSWEP 2000–2024)",
+        plt.title("Anomalia de Precipitação — Evolução Mensal\nManaus/AM (MSWEP 2000–2024)",
                   fontsize=14, fontweight='bold', pad=15)
 
         frame_file = TEMP_DIR / f"f_{i:03d}.png"
