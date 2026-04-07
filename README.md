@@ -1,6 +1,6 @@
 # Análise Climática de Manaus
 
-Projeto desenvolvido no **LabClim** (Laboratório de Climatologia) da Universidade do Estado do Amazonas (UEA), para análise e visualização de dados de temperatura da área urbana de Manaus/AM.
+Projeto desenvolvido no **LabClim** (Laboratório de Climatologia) da Universidade do Estado do Amazonas (UEA), para análise e visualização de dados de temperatura e precipitação da área urbana de Manaus/AM.
 
 ## 🛠️ Instalação e Requisitos
 
@@ -16,32 +16,51 @@ pip install -r requirements.txt
 
 ## 📖 Como Utilizar
 
-### Gerar Mapas Estáticos
+### GIF de Temperatura (SAMeT/CPTEC)
 
-Gera mapas de temperatura média, máxima e mínima (média temporal do período completo) com suavização e fundo de mapa:
-
-```bash
-python src/final.py
-```
-
-### Gerar Animação (GIF)
-
-Percorre todos os time-steps do arquivo NetCDF e compila um GIF na pasta `output/`:
+Gera uma animação mensal com mapa espacial de temperatura sobre Manaus:
 
 ```bash
 python src/plot_clima_manaus.py
 ```
 
-Para alternar entre `TMAX`, `TMIN` ou `TMED`, edite a variável `VAR_ALVO` no início do script.
+Para alternar entre `TMAX`, `TMIN` ou `TMED`, edite `VAR_ALVO` no início do script. Output: `output/animacao_<VAR>_Manaus_Dinamico.gif`.
+
+### Análise Temporal de Temperatura
+
+Gera dois gráficos: heatmap de meses × anos e série anual com tendência linear:
+
+```bash
+python src/analise_temporal.py
+```
+
+Para alternar a variável, edite `VAR_ALVO` no início do script. Outputs em `output/`.
+
+### GIF de Precipitação (MSWEP)
+
+Gera uma animação mensal com mapa espacial de precipitação sobre Manaus:
+
+```bash
+python src/plot_precip_manaus.py
+```
+
+Output: `output/animacao_precip_Manaus.gif`.
 
 ## 🔬 Metodologia e Dados
 
-Os dados utilizados são do **SAMeT** (South America Regional Reanalysis), fornecidos pelo CPTEC/INPE.
+### Temperatura — SAMeT (CPTEC/INPE)
 
 - **Resolução Espacial:** 5 km × 5 km
-- **Resolução Temporal:** Mensal
+- **Resolução Temporal:** Mensal (2000–2026)
+- Variáveis: TMAX, TMIN, TMED
 
-Os mapas utilizam interpolação bilinear para representação de gradientes térmicos urbanos, facilitando a identificação de núcleos de calor densos em comparação com áreas de floresta e corpos d'água.
+### Precipitação — MSWEP
+
+- **Resolução Espacial:** ~10 km × 10 km
+- **Resolução Temporal:** Mensal (2000–2024)
+- Variável: precipitação (mm/mês)
+
+Os mapas utilizam interpolação bilinear (grade 300×300) para representação de gradientes urbanos, com escala de cores dinâmica por frame para maximizar o contraste espacial (ilhas de calor, variação de precipitação).
 
 ## 🎓 Institucional
 
