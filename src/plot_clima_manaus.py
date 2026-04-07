@@ -4,9 +4,8 @@ import matplotlib.pyplot as plt
 import cartopy.crs as ccrs
 from pathlib import Path
 import numpy as np
-import matplotlib.cm as cm
 import contextily as cx
-import imageio.v2 as imageio # Versão mais estável para Windows
+import imageio.v2 as imageio
 import shutil
 import warnings
 
@@ -17,14 +16,8 @@ BASE_DIR = Path(__file__).parent.parent
 DATA_DIR = BASE_DIR / "data" / "samet"
 SHP_DIR = BASE_DIR / "data" / "shapes"
 OUT_DIR = BASE_DIR / "output"
-# Usamos uma pasta temporária simples para evitar conflitos com o OneDrive
-TEMP_DIR = Path("C:/Temp/frames_manaus") 
+TEMP_DIR = OUT_DIR / "temp_frames"
 
-# Criar pastas garantindo permissões
-OUT_DIR.mkdir(exist_ok=True)
-if TEMP_DIR.exists():
-    shutil.rmtree(TEMP_DIR) # Limpa rodadas anteriores presas
-TEMP_DIR.mkdir(parents=True, exist_ok=True)
 
 meses_pt = {
     'January': 'Janeiro', 'February': 'Fevereiro', 'March': 'Março', 
@@ -34,8 +27,7 @@ meses_pt = {
 }
 
 # Configuração da Variável
-VAR_ALVO = "TMAX" # Mude para TMIN ou TMED conforme necessário
-FILE_PATH = DATA_DIR / f"SAMeT_CPTEC_{VAR_ALVO}_2000_2026.nc"
+VAR_ALVO = "TMIN" # Mude para TMAX ou TMIN conforme necessário
 NOMES_LONGOS = {"TMAX": "Temperatura Máxima", "TMIN": "Temperatura Mínima", "TMED": "Temperatura Média"}
 
 # Zoom Manaus Completa
@@ -43,16 +35,23 @@ lat_lims = [-3.25, -2.85]
 lon_lims = [-60.15, -59.80]
 
 def gerar_gif_hd():
+    file_path = DATA_DIR / f"SAMeT_CPTEC_{VAR_ALVO}_2000_2026.nc"
+
+    # Preparar pastas
+    OUT_DIR.mkdir(exist_ok=True)
+    shutil.rmtree(TEMP_DIR, ignore_errors=True)
+    TEMP_DIR.mkdir(parents=True, exist_ok=True)
+
     try:
         shapefile_path = list(SHP_DIR.glob("*.shp"))[0]
         manaus_shp = gpd.read_file(shapefile_path).to_crs(epsg=3857)
-    except:
-        print("Erro: Shapefile não encontrado."); return
+    except Exception as e:
+        print(f"Erro: Shapefile não encontrado — {e}"); return
 
-    ds = xr.open_dataset(FILE_PATH)
+    ds = xr.open_dataset(file_path)
     var_interna = [v for v in ds.data_vars if v not in ['time', 'lat', 'lon', 'crs']][0]
     nome_extenso = NOMES_LONGOS.get(VAR_ALVO, VAR_ALVO)
-    
+
     lista_frames = []
 
     print(f"Iniciando processamento de {len(ds.time)} meses...")
@@ -65,7 +64,7 @@ def gerar_gif_hd():
         data_str = f"{mes_pt} de {ano}"
 
         subset = ds[var_interna].isel(time=i)
-        clima_rec = subset.sel(lat=slice(lat_lims[0]-0.1, lat_lims[1]+0.1), 
+        clima_rec = subset.sel(lat=slice(lat_lims[0]-0.1, lat_lims[1]+0.1),
                                lon=slice(lon_lims[0]-0.1, lon_lims[1]+0.1)).compute()
 
         # 2. Suavização (Grade de 300 pontos para equilíbrio entre qualidade/velocidade)
@@ -74,7 +73,7 @@ def gerar_gif_hd():
         new_lon = np.linspace(lons.min().item(), lons.max().item(), 300)
         clima_smooth = clima_rec.interp(lat=new_lat, lon=new_lon, method='linear')
 
-        # 3. Média e Escala Dinâmica (Igual ao script anterior)
+        # 3. Escala dinâmica por frame + temperatura absoluta para referência
         media_area = float(clima_smooth.mean())
         vmin = float(clima_smooth.quantile(0.05))
         vmax = float(clima_smooth.quantile(0.95))
@@ -86,8 +85,8 @@ def gerar_gif_hd():
         # Fundo CartoDB
         cx.add_basemap(ax, source=cx.providers.CartoDB.Positron, zoom=12, alpha=0.9)
 
-        # Calor com a escala dinâmica restaurada
-        im = clima_smooth.plot.imshow(
+        # Calor com escala fixa para comparação temporal
+        clima_smooth.plot.imshow(
             ax=ax, x='lon', y='lat', cmap='Spectral_r', 
             vmin=vmin, vmax=vmax,
             interpolation='bilinear', alpha=0.6, transform=ccrs.PlateCarree(),
@@ -126,8 +125,8 @@ def gerar_gif_hd():
     # Tenta limpar a pasta temporária
     try:
         shutil.rmtree(TEMP_DIR)
-    except:
-        print("Aviso: Não foi possível deletar os frames temporários (arquivos em uso).")
+    except Exception as e:
+        print(f"Aviso: Não foi possível deletar os frames temporários — {e}")
 
 if __name__ == "__main__":
     gerar_gif_hd()
