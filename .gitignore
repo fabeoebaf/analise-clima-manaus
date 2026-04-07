@@ -1,0 +1,14 @@
+# Dados e Resultados
+data/samet/*.nc
+output/
+C:/Temp/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.env
+
+# Sistema
+.DS_Store
+Thumbs.db
