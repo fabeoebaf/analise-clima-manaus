@@ -56,10 +56,10 @@ def gerar_gif_precip():
         mes_pt  = meses_pt.get(str(mes_eng), str(mes_eng))
         data_str = f"{mes_pt} de {ano}"
 
-        # 2. Recorte espacial (lat decrescente)
+        # 2. Recorte espacial com buffer para cobrir toda a extensão do mapa
         precip_rec = ds['precipitation'].isel(time=i).sel(
-            lat=slice(LAT_LIMS[0], LAT_LIMS[1]),
-            lon=slice(LON_LIMS[0], LON_LIMS[1])
+            lat=slice(LAT_LIMS[0] + 0.2, LAT_LIMS[1] - 0.2),
+            lon=slice(LON_LIMS[0] - 0.2, LON_LIMS[1] + 0.2)
         ).compute()
 
         # 3. Suavização
